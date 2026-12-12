@@ -1,0 +1,30 @@
+name: APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack vadimApp*.zip if present
+        run: |
+          shopt -s nullglob
+          for z in vadimApp*.zip; do unzip -o "$z" -x '.github/*'; done
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Collect APK
+        run: |
+          set -e
+          ls build/outputs/apk/debug/*.apk
+          cp build/outputs/apk/debug/*.apk vadimApp.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vadimApp
+          path: vadimApp.apk
+          if-no-files-found: error
